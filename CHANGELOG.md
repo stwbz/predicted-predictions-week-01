@@ -1,0 +1,15 @@
+# CHANGELOG
+
+## v2 — 2026-12-27
+- Entry predicted-predictions-week-01 dari kit resmi make.fun (diunduh 27 Des 2026), strategi aman: posisi kecil (perps maks 2% equity/simbol, predictions maks 1%/kontrak), sinyal momentum MA4/MA12 ambang 0,2%, lantai equity 99.500 (stop -0,5% dari modal awal 100.000) memaksa flat.
+- Order ter-tag mf1.<commit8>.<n>; target >=10 fills, >=80% ter-tag, MPPM>0 di atas cash par.
+- Bind PREDICTED.json per race; API key tidak di repo.
+
+## v2 revisi QC — 2026-12-27
+- Default node+python disamakan: MAX_POSITION_FRAC perps 0,02 / predictions 0,01, SIGNAL_THRESHOLD 0,002, lantai equity 99.500 flat (stop -0,5%) di kedua jalur kode. Menjawab QC Alya.
+
+## v3 retry transport — 2026-12-27
+- GET retry maks 5x + Accept-Encoding gzip (proxy egress memotong respons chunked, IncompleteRead); POST order tidak di-retry.
+
+## v4 preflight final — 2026-12-27
+- CEO Gas lagi 09:04 WIB. README template resmi stwbz/predicted-predictions-week-01, .makefun/owner.json, entrypoint tunggal main.py ditulis ulang di sesi pembangun, main.ts dihapus. Parameter tetap maks 1% equity/kontrak, ambang 0,2%, lantai 99.500, hanya prediction market, tanpa fill terjadwal.
