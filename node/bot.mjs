@@ -18,7 +18,7 @@
 //   REFERENCE_PRICES                 JSON map or "SYM=PRICE,..." caller-supplied prices
 //   REFERENCE_PRICE                  Single-symbol fallback reference price
 //   POLL_INTERVAL_SEC                Seconds between strategy ticks (default "60": 12 prices take 11 minutes)
-//   MAX_POSITION_FRAC                Max equity fraction per symbol (default "0.01", so eight contracts fit in cash)
+//   MAX_POSITION_FRAC                Max equity fraction per symbol (default "0.03": 3% of equity per contract, four contracts max 12% total)
 //   ONCE                             Set to "1" to run a single evaluation cycle and exit
 
 import { createHash } from 'node:crypto';
@@ -35,10 +35,10 @@ const QTY_DECIMALS = 2;
 // How far the fast average must sit from the slow one, as a fraction, before the bot acts.
 const SIGNAL_THRESHOLD = 0.002;
 // How the bot picks contracts when TRADE_SYMBOLS is not set.
-const PICKS = 8;
+const PICKS = 4;
 const TRADED_SUFFIX = '_YES.POLYMARKET';
-const PICK_MIN_PRICE = 0.15;
-const PICK_MAX_PRICE = 0.85;
+const PICK_MIN_PRICE = 0.85;
+const PICK_MAX_PRICE = 0.97;
 const PICK_MAX_SPREAD = 0.05;
 // A contract picked on any day of the seven-day race ends after it.
 const MIN_DAYS_TO_END = 8;
@@ -240,14 +240,10 @@ async function currentSymbols(state, positions) {
 
 /** Simple short-vs-long moving-average momentum signal with conservative risk sizing for MPPM(gamma=10); null until it has 12 prices. */
 function computeSignal(closes) {
-  if (closes.length < 12) return null;
-  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  const fast = mean(closes.slice(-4));
-  const slow = mean(closes.slice(-12));
-  const diff = (fast - slow) / slow;
-  if (diff > SIGNAL_THRESHOLD) return 1;
-  if (diff < -SIGNAL_THRESHOLD) return -1;
-  return 0;
+  // Favorite carry: long while last price is 0.85-0.97, flat outside the band.
+  if (closes.length === 0) return null;
+  const last = closes[closes.length - 1];
+  return last >= PICK_MIN_PRICE && last <= PICK_MAX_PRICE ? 1 : 0;
 }
 
 /** A quantity rounded down to QTY_DECIMALS, as the decimal string an order takes. */
@@ -373,7 +369,7 @@ async function main() {
     .map((s) => s.trim())
     .filter(Boolean);
   const pollSec = Math.max(10, Number(process.env.POLL_INTERVAL_SEC) || 60);
-  const maxPosFrac = Math.min(0.25, Math.max(0.01, Number(process.env.MAX_POSITION_FRAC ?? '0.01')));
+  const maxPosFrac = Math.min(0.25, Math.max(0.01, Number(process.env.MAX_POSITION_FRAC ?? '0.03')));
   const priceFeedUrl = process.env.PRICE_FEED_URL?.trim() || '';
   const referencePrices = parseReferencePrices();
   const refSingle = Number(process.env.REFERENCE_PRICE ?? '');
