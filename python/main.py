@@ -263,7 +263,18 @@ def fetch_books(tokens: list[str]) -> dict[str, tuple[float, float]]:
     if not tokens:
         return {}
     books: dict[str, tuple[float, float]] = {}
-    for doc in fetch_json("https://clob.polymarket.com/books", [{"token_id": t} for t in tokens]):
+    try:
+        docs = fetch_json("https://clob.polymarket.com/books", [{"token_id": t} for t in tokens])
+    except Exception:
+        # One stale token makes the whole batch fail with HTTP 400; fall back to
+        # one call per token and skip only the tokens that fail on their own.
+        docs = []
+        for token in tokens:
+            try:
+                docs += fetch_json("https://clob.polymarket.com/books", [{"token_id": token}])
+            except Exception:
+                continue
+    for doc in docs:
         bids = [float(level["price"]) for level in doc.get("bids") or []]
         asks = [float(level["price"]) for level in doc.get("asks") or []]
         if bids and asks:
