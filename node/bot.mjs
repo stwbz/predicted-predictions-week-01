@@ -154,7 +154,18 @@ async function findContracts(symbols) {
 async function fetchBooks(tokens) {
   const books = new Map();
   if (tokens.length === 0) return books;
-  const docs = await fetchJson('https://clob.polymarket.com/books', { method: 'POST', body: JSON.stringify(tokens.map((t) => ({ token_id: t }))) });
+  let docs;
+  try {
+    docs = await fetchJson('https://clob.polymarket.com/books', { method: 'POST', body: JSON.stringify(tokens.map((t) => ({ token_id: t }))) });
+  } catch {
+    // One stale token makes the whole batch fail with HTTP 400; retry per token.
+    docs = [];
+    for (const token of tokens) {
+      try {
+        docs.push(...await fetchJson('https://clob.polymarket.com/books', { method: 'POST', body: JSON.stringify([{ token_id: token }]) }));
+      } catch { /* skip only this token */ }
+    }
+  }
   for (const doc of docs) {
     const bid = Math.max(...(doc.bids ?? []).map((l) => Number(l.price)));
     const ask = Math.min(...(doc.asks ?? []).map((l) => Number(l.price)));
