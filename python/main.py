@@ -19,7 +19,7 @@ Optional environment variables:
   REFERENCE_PRICES                 JSON map or "SYM=PRICE,..." caller-supplied prices
   REFERENCE_PRICE                  Single-symbol fallback reference price
   POLL_INTERVAL_SEC                Seconds between strategy ticks (default "60": 12 prices take 11 minutes)
-  MAX_POSITION_FRAC                Max equity fraction per symbol (default "0.01", so eight contracts fit in cash)
+  MAX_POSITION_FRAC                Max equity fraction per symbol (default "0.03": 3% of equity per contract, four contracts max 12% total)
   ONCE                             Set to "1" to run one cycle and exit
 """
 
@@ -53,10 +53,10 @@ QTY_DECIMALS = 2
 # How far the fast average must sit from the slow one, as a fraction, before the bot acts.
 SIGNAL_THRESHOLD = 0.002
 # How the bot picks contracts when TRADE_SYMBOLS is not set.
-PICKS = 8
+PICKS = 4
 TRADED_SUFFIX = "_YES.POLYMARKET"
-PICK_MIN_PRICE = 0.15
-PICK_MAX_PRICE = 0.85
+PICK_MIN_PRICE = 0.85
+PICK_MAX_PRICE = 0.97
 PICK_MAX_SPREAD = 0.05
 # A contract picked on any day of the seven-day race ends after it.
 MIN_DAYS_TO_END = 8
@@ -151,18 +151,16 @@ def parse_reference_prices() -> dict[str, float]:
 
 
 def compute_signal(closes: list[float]) -> int | None:
-    if len(closes) < 12:
+    """Favorite carry: hold a YES contract priced 0.85-0.97 toward settlement.
+
+    Long (+1) while the last price sits in the favorite band; flat (0)
+    outside it, which also closes the two old momentum positions once,
+    because they are not favorites. No shorting, no churn inside the band.
+    """
+    if not closes:
         return None
-    fast = sum(closes[-4:]) / 4.0
-    slow = sum(closes[-12:]) / 12.0
-    if slow <= 0.0:
-        return 0
-    diff = (fast - slow) / slow
-    if diff > SIGNAL_THRESHOLD:
-        return 1
-    if diff < -SIGNAL_THRESHOLD:
-        return -1
-    return 0
+    last = closes[-1]
+    return 1 if PICK_MIN_PRICE <= last <= PICK_MAX_PRICE else 0
 
 
 def floor_qty(qty: float) -> str:
@@ -460,7 +458,7 @@ def main() -> int:
         raise RuntimeError("RACE_COMMIT8 must be exactly 8 hex characters from your submitted commit SHA")
     symbols = [s.strip() for s in os.environ.get("TRADE_SYMBOLS", "").split(",") if s.strip()]
     poll_sec = max(10, int(os.environ.get("POLL_INTERVAL_SEC", "60")))
-    max_pos_frac = min(0.25, max(0.01, float(os.environ.get("MAX_POSITION_FRAC", "0.01"))))
+    max_pos_frac = min(0.25, max(0.01, float(os.environ.get("MAX_POSITION_FRAC", "0.03"))))
     price_feed_url = os.environ.get("PRICE_FEED_URL", "").strip()
     reference_prices = parse_reference_prices()
     ref_single_raw = os.environ.get("REFERENCE_PRICE", "").strip()
