@@ -16,3 +16,6 @@
 
 ## v5 price source fallback — 2026-12-27
 - Satu token basi membuat batch books Polymarket gagal HTTP 400 dan semua siklus dilewati. fetch_books kini fallback per token, hanya token gagal yang dilewati, kedua jalur Python+Node. Parameter strategi tidak berubah.
+
+## v6 favorite carry — 2026-12-27
+- Beli favorit YES 0,85-0,97 tahan settlement, 3% equity/kontrak maks 4 kontrak total 12%, lantai 99.500, hanya prediction market, Python+Node sama. Posisi lama 2 YES momentum ditutup sekali karena bukan favorit, bukan churn.

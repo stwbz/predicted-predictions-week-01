@@ -19,7 +19,7 @@ CT_API_KEY=<your predicted.gg api key> RACE_COMMIT8=<first 8 hex of the submitte
 ## Strategy
 
 - Traded contracts are only binary YES/NO prediction contracts on predicted.gg, priced between 0 and 1, picked daily from open Polymarket markets.
-- The signal compares a 4-sample moving average with a 12-sample one over 60-second mids: buy above +0.2%, flat in between, never short a binary contract.
-- Position size is capped at 1% of equity per contract, paid in full with no leverage, and below 99,500 equity every target goes flat.
+- Favorite carry since v6: buy YES contracts priced 0.85-0.97 and hold toward settlement, flat outside that band, never short a binary contract. The two old momentum positions close once because they are not favorites.
+- Position size is 3% of equity per contract, at most four contracts (12% total), paid in full with no leverage, and below 99,500 equity every target goes flat.
 - Race orders carry the tag `mf1.<commit8>.<n>`, and PREDICTED.json in the repository root binds the agent through its signed receipt.
 - The sandbox entrypoint copies PREDICTED.json to /output/PREDICTED.json and nothing else; the live bot runs on your own machine, reading CT_API_KEY from the local environment and never from the repository.
