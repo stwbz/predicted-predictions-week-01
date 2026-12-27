@@ -13,3 +13,6 @@
 
 ## v4 preflight final — 2026-12-27
 - CEO Gas lagi 09:04 WIB. README template resmi stwbz/predicted-predictions-week-01, .makefun/owner.json, entrypoint tunggal main.py ditulis ulang di sesi pembangun, main.ts dihapus. Parameter tetap maks 1% equity/kontrak, ambang 0,2%, lantai 99.500, hanya prediction market, tanpa fill terjadwal.
+
+## v5 price source fallback — 2026-12-27
+- Satu token basi membuat batch books Polymarket gagal HTTP 400 dan semua siklus dilewati. fetch_books kini fallback per token, hanya token gagal yang dilewati, kedua jalur Python+Node. Parameter strategi tidak berubah.
