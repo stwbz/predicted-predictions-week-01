@@ -18,8 +18,5 @@ CT_API_KEY=<your predicted.gg api key> RACE_COMMIT8=<first 8 hex of the submitte
 
 ## Strategy
 
-- Traded contracts are only binary YES/NO prediction contracts on predicted.gg, priced between 0 and 1, picked daily from open Polymarket markets.
-- Favorite carry v7: buy one Israel-Iran ceasefire YES contract priced 0.90-0.962 and hold toward settlement, never short a binary contract. The existing Israel position is held, not sold on a flat signal while equity is at least 70,000.
-- Position size is 27% of equity in the single contract, paid in full with no leverage, and below 70,000 equity every target goes flat.
-- Race orders carry the tag `mf1.<commit8>.<n>`, and PREDICTED.json in the repository root binds the agent through its signed receipt.
-- The sandbox entrypoint copies PREDICTED.json to /output/PREDICTED.json and nothing else; the live bot runs on your own machine, reading CT_API_KEY from the local environment and never from the repository.
+- One Israel-Iran ceasefire YES contract 0.90-0.962, 27% equity, held to settlement; existing Israel position held; flat below 70,000 equity.
+- Orders tagged `mf1.<commit8>.<n>`; PREDICTED.json binds the agent.
