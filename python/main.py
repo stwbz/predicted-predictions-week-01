@@ -14,12 +14,12 @@ Required environment variables (never commit keys):
   CT_API_KEY                       API key for your bound predicted.gg agent
   RACE_COMMIT8                     First 8 hex chars of your submitted git commit SHA
 Optional environment variables:
-  TRADE_SYMBOLS                    Comma-separated symbols (default: up to 8 open YES contracts, picked daily)
+  TRADE_SYMBOLS                    Comma-separated symbols (default: one Israel-Iran ceasefire YES contract, picked daily)
   PRICE_FEED_URL                   External JSON price endpoint (supports "{symbol}" placeholder)
   REFERENCE_PRICES                 JSON map or "SYM=PRICE,..." caller-supplied prices
   REFERENCE_PRICE                  Single-symbol fallback reference price
   POLL_INTERVAL_SEC                Seconds between strategy ticks (default "60": 12 prices take 11 minutes)
-  MAX_POSITION_FRAC                Max equity fraction per symbol (default "0.03": 3% of equity per contract, four contracts max 12% total)
+  MAX_POSITION_FRAC                Max equity fraction per symbol (default "0.27": 27% of equity, one Israel-Iran ceasefire YES contract)
   ONCE                             Set to "1" to run one cycle and exit
 """
 
@@ -53,13 +53,13 @@ QTY_DECIMALS = 2
 # How far the fast average must sit from the slow one, as a fraction, before the bot acts.
 SIGNAL_THRESHOLD = 0.002
 # How the bot picks contracts when TRADE_SYMBOLS is not set.
-PICKS = 4
+PICKS = 1
 TRADED_SUFFIX = "_YES.POLYMARKET"
-PICK_MIN_PRICE = 0.85
-PICK_MAX_PRICE = 0.97
+PICK_MIN_PRICE = 0.90
+PICK_MAX_PRICE = 0.962
 PICK_MAX_SPREAD = 0.05
 # A contract picked on any day of the seven-day race ends after it.
-MIN_DAYS_TO_END = 8
+MIN_DAYS_TO_END = 0
 DAY_SEC = 86_400
 # How many of Polymarket's most traded markets are searched for a contract, and how long until one not found is looked for again.
 MARKETS_READ = 500
@@ -151,7 +151,7 @@ def parse_reference_prices() -> dict[str, float]:
 
 
 def compute_signal(closes: list[float]) -> int | None:
-    """Favorite carry: hold a YES contract priced 0.85-0.97 toward settlement.
+    """Favorite carry: hold a YES contract priced 0.90-0.962 toward settlement.
 
     Long (+1) while the last price sits in the favorite band; flat (0)
     outside it, which also closes the two old momentum positions once,
@@ -300,7 +300,7 @@ def pick_contracts(state: BotState) -> list[str]:
         listed += [
             i["symbol"]
             for i in page["items"]
-            if i["tradable"] and not i.get("close_only") and i["symbol"].endswith(TRADED_SUFFIX)
+            if i["tradable"] and not i.get("close_only") and i["symbol"].endswith(TRADED_SUFFIX) and "ISRAEL" in i["symbol"] and "IRAN" in i["symbol"] and "CEASEFIRE" in i["symbol"]
         ]
         cursor = page.get("next_cursor") if page["has_more"] else ""
         if not cursor:
@@ -388,8 +388,10 @@ def run_step(state: BotState) -> None:
         state.priced_at[symbol] = time.time()
         buf.append(price)
         signal = compute_signal(list(buf))
-        if equity < 99500.0:
-            signal = 0  # stop rugi: di bawah lantai 99.500, hanya tutup posisi
+        if pos.qty > 0.0 and equity >= 70000.0 and signal == 0:
+            continue  # v7: tahan posisi Israel lama sampai settlement
+        if equity < 70000.0:
+            signal = 0  # stop rugi: di bawah lantai 70.000, hanya tutup posisi
         if signal is None:
             continue  # Just started: hold what is open until there is a signal.
 
@@ -458,7 +460,7 @@ def main() -> int:
         raise RuntimeError("RACE_COMMIT8 must be exactly 8 hex characters from your submitted commit SHA")
     symbols = [s.strip() for s in os.environ.get("TRADE_SYMBOLS", "").split(",") if s.strip()]
     poll_sec = max(10, int(os.environ.get("POLL_INTERVAL_SEC", "60")))
-    max_pos_frac = min(0.25, max(0.01, float(os.environ.get("MAX_POSITION_FRAC", "0.03"))))
+    max_pos_frac = min(0.30, max(0.01, float(os.environ.get("MAX_POSITION_FRAC", "0.27"))))
     price_feed_url = os.environ.get("PRICE_FEED_URL", "").strip()
     reference_prices = parse_reference_prices()
     ref_single_raw = os.environ.get("REFERENCE_PRICE", "").strip()
