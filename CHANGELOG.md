@@ -19,3 +19,11 @@
 
 ## v6 favorite carry — 2026-12-27
 - Beli favorit YES 0,85-0,97 tahan settlement, 3% equity/kontrak maks 4 kontrak total 12%, lantai 99.500, hanya prediction market, Python+Node sama. Posisi lama 2 YES momentum ditutup sekali karena bukan favorit, bukan churn.
+
+## v7 (31 Des 2026, CEO Gas via Kenn)
+- Lantai equity 99.500 -> 70.000.
+- Satu kontrak saja: Israel-Iran ceasefire YES harga 0,90-0,955, stake 27% equity.
+- Posisi Israel lama ditahan sampai settlement (tidak dijual saat sinyal 0 selama equity >= 70.000).
+- MIN_DAYS_TO_END 8 -> 0 agar kontrak settle sebelum tenggat bisa dipilih.
+- Python+Node sama. Belum diaktifkan, belum submit; paket Drive untuk QC Kenn/Alya.
+- Band atas 0,955 -> 0,962 (CEO via Kenn 31 Des 10:55 WIB), harga kandidat 0,959 kini masuk band.
