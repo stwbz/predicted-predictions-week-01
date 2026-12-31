@@ -13,12 +13,12 @@
 //   CT_API_KEY                       API key for your bound predicted.gg agent
 //   RACE_COMMIT8                     First 8 hex chars of your submitted git commit SHA
 // Optional environment variables:
-//   TRADE_SYMBOLS                    Comma-separated symbols (default: up to 8 open YES contracts, picked daily)
+//   TRADE_SYMBOLS                    Comma-separated symbols (default: one Israel-Iran ceasefire YES contract, picked daily)
 //   PRICE_FEED_URL                   External JSON price endpoint (supports "{symbol}" placeholder)
 //   REFERENCE_PRICES                 JSON map or "SYM=PRICE,..." caller-supplied prices
 //   REFERENCE_PRICE                  Single-symbol fallback reference price
 //   POLL_INTERVAL_SEC                Seconds between strategy ticks (default "60": 12 prices take 11 minutes)
-//   MAX_POSITION_FRAC                Max equity fraction per symbol (default "0.03": 3% of equity per contract, four contracts max 12% total)
+//   MAX_POSITION_FRAC                Max equity fraction per symbol (default "0.27": 27% of equity, one Israel-Iran ceasefire YES contract)
 //   ONCE                             Set to "1" to run a single evaluation cycle and exit
 
 import { createHash } from 'node:crypto';
@@ -35,13 +35,13 @@ const QTY_DECIMALS = 2;
 // How far the fast average must sit from the slow one, as a fraction, before the bot acts.
 const SIGNAL_THRESHOLD = 0.002;
 // How the bot picks contracts when TRADE_SYMBOLS is not set.
-const PICKS = 4;
+const PICKS = 1;
 const TRADED_SUFFIX = '_YES.POLYMARKET';
-const PICK_MIN_PRICE = 0.85;
-const PICK_MAX_PRICE = 0.97;
+const PICK_MIN_PRICE = 0.90;
+const PICK_MAX_PRICE = 0.962;
 const PICK_MAX_SPREAD = 0.05;
 // A contract picked on any day of the seven-day race ends after it.
-const MIN_DAYS_TO_END = 8;
+const MIN_DAYS_TO_END = 0;
 const DAY_MS = 86_400_000;
 // How many of Polymarket's most traded markets are searched for a contract, and how long until one not found is looked for again.
 const MARKETS_READ = 500;
@@ -198,7 +198,7 @@ async function pickContracts(state) {
   do {
     const page = await apiJson(state.baseUrl, state.apiKey, `/v1/instruments?asset_class=prediction&resolution_status=open&limit=500${cursor && `&cursor=${encodeURIComponent(cursor)}`}`);
     for (const i of page.items) {
-      if (i.tradable && !i.close_only && i.symbol.endsWith(TRADED_SUFFIX)) listed.push(i.symbol);
+      if (i.tradable && !i.close_only && i.symbol.endsWith(TRADED_SUFFIX) && i.symbol.includes('ISRAEL') && i.symbol.includes('IRAN') && i.symbol.includes('CEASEFIRE')) listed.push(i.symbol);
     }
     cursor = page.has_more ? page.next_cursor : '';
   } while (cursor);
@@ -240,7 +240,7 @@ async function currentSymbols(state, positions) {
 
 /** Simple short-vs-long moving-average momentum signal with conservative risk sizing for MPPM(gamma=10); null until it has 12 prices. */
 function computeSignal(closes) {
-  // Favorite carry: long while last price is 0.85-0.97, flat outside the band.
+  // Favorite carry: long while last price is 0.90-0.962, flat outside the band.
   if (closes.length === 0) return null;
   const last = closes[closes.length - 1];
   return last >= PICK_MIN_PRICE && last <= PICK_MAX_PRICE ? 1 : 0;
@@ -304,7 +304,8 @@ async function step(state) {
     state.history.set(symbol, { at: Date.now(), prices: hist });
 
     let signal = computeSignal(hist);
-    if (equity < 99500) signal = 0; // stop rugi -0,5%: lantai 99.500 memaksa flat
+    if (pos.qty > 0 && equity >= 70000 && signal === 0) continue; // v7 tahan Israel lama
+    if (equity < 70000) signal = 0; // stop rugi -0,5%: lantai 70.000 memaksa flat
     if (signal === null) continue; // Just started: hold what is open until there is a signal.
     const unitValue = price * UNIT_MULTIPLIER;
     const currentValue = pos.qty * unitValue;
@@ -369,7 +370,7 @@ async function main() {
     .map((s) => s.trim())
     .filter(Boolean);
   const pollSec = Math.max(10, Number(process.env.POLL_INTERVAL_SEC) || 60);
-  const maxPosFrac = Math.min(0.25, Math.max(0.01, Number(process.env.MAX_POSITION_FRAC ?? '0.03')));
+  const maxPosFrac = Math.min(0.30, Math.max(0.01, Number(process.env.MAX_POSITION_FRAC ?? '0.27')));
   const priceFeedUrl = process.env.PRICE_FEED_URL?.trim() || '';
   const referencePrices = parseReferencePrices();
   const refSingle = Number(process.env.REFERENCE_PRICE ?? '');
